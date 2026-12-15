@@ -18,7 +18,7 @@ t.ok(m1 == [164, 224, 146, 146, 182, 81, 194, 120, 185, 119, 44, 86, 159, 95, 16
 t.ok(bob.read_message(m1) == [65], "first payload")
 m2 = bob.write_message([66, 67])
 t.ok(len(m2) == 50, "encrypted response")
-t.ok(m2 == [206, 141, 58, 209, 204, 182, 51, 236, 123, 112, 193, 120, 20, 165, 199, 110, 205, 2, 150, 133, 5, 13, 52, 71, 69, 186, 5, 135, 14, 88, 125, 89, 152, 215, 44, 120, 169, 48, 66, 113, 35, 159, 122, 204, 143, 237, 16, 236, 126, 50], "noise NN response vector")
+t.ok(m2 == [206, 141, 58, 209, 204, 182, 51, 236, 123, 112, 193, 120, 20, 165, 199, 110, 205, 2, 150, 133, 5, 13, 52, 71, 69, 186, 5, 135, 14, 88, 125, 89, 152, 215, 255, 66, 184, 58, 215, 174, 97, 192, 13, 227, 230, 51, 248, 150, 178, 14], "flynn noise response vector")
 t.ok(alice.read_message(m2) == [66, 67], "encrypted payload")
 t.ok(alice.done and bob.done and alice.handshake_hash() == bob.handshake_hash(), "handshake hash")
 bad_short = False

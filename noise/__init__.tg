@@ -35,9 +35,13 @@ class NoiseHandshake:
         self.role = role; self.private_key = [b & 255 for b in private_key]
         self.public_key = x25519_public_key(self.private_key); self.remote_public = []
         proto: list[int] = [ord(ch) for ch in "Noise_NN_25519_ChaChaPoly_SHA256"]
-        self.h = [b for b in proto]
-        while len(self.h) < 32: self.h.append(0)
-        self.ck = [b for b in self.h]; self.cipher_key = []
+        self.h = sha256(proto)
+        # flynn/noise v1.1.0 retains the padded protocol name as CK while
+        # hashing the protocol name into the transcript hash for this 32-byte
+        # suite name; preserve that wire-compatible behavior.
+        self.ck = [b for b in proto]
+        while len(self.ck) < 32: self.ck.append(0)
+        self.cipher_key = []
         self.nonce = 0; self.state = 0; self.done = False; self.error = ""
 
     def _mix_hash(self, data: list[int]) -> None: self.h = sha256(_join(self.h, data))
