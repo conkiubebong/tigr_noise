@@ -12,11 +12,22 @@
     "hkdf",
     "protocol"
   ],
-  "latest": "v0.1.0",
+  "latest": "v0.1.1",
   "versions": {
     "v0.1.0": {
       "url": "https://github.com/conkiubebong/tigr_noise/releases/download/v0.1.0/tigr_noise-v0.1.0.zip",
       "sha256": "893e5d593d93cf63f596ae8e6cf7d17536c4aea5d8ee464cbf70ec2f4b356709",
+      "date": "2026-12-16",
+      "dependencies": {
+        "tigr_aead": "v0.2.1",
+        "tigr_hmac": "v0.2.0",
+        "tigr_sha256": "v0.4.0",
+        "tigr_x25519": "v0.2.0"
+      }
+    },
+    "v0.1.1": {
+      "url": "https://github.com/conkiubebong/tigr_noise/releases/download/v0.1.1/tigr_noise-v0.1.1.zip",
+      "sha256": "ffe808fc4c5ddd76498d632307afa8a82cd10bd9d0948753dca010bd393fc801",
       "date": "2026-12-16",
       "dependencies": {
         "tigr_aead": "v0.2.1",
