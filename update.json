@@ -1,0 +1,14 @@
+{
+  "name": "tigr_noise",
+  "description": "Noise Protocol Framework NN handshake core with X25519, ChaChaPoly and SHA256.",
+  "summary": "",
+  "domain": "",
+  "use_when": "",
+  "keywords": [],
+  "latest": "",
+  "versions": {},
+  "imports": [
+    "noise"
+  ],
+  "verified_targets": []
+}
