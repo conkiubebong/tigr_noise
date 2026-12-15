@@ -1,1 +1,75 @@
-# noise: public re-exports for tigr_noise
+"""Noise_NN_25519_ChaChaPoly_SHA256 handshake core."""
+
+from aead import new_aead
+from hmac import hmac_sha256
+from sha256 import sha256
+from x25519 import x25519_public_key, x25519_shared
+
+INITIATOR: int = 0
+RESPONDER: int = 1
+
+def _join(a: list[int], b: list[int]) -> list[int]:
+    out: list[int] = []
+    for x in a: out.append(x)
+    for y in b: out.append(y)
+    return out
+
+def _hkdf2(key: list[int], data: list[int]) -> tuple[list[int], list[int]]:
+    prk: list[int] = hmac_sha256(key, data)
+    first: list[int] = hmac_sha256(prk, [1])
+    second: list[int] = hmac_sha256(prk, _join(first, [2]))
+    return first, second
+
+def _nonce(value: int) -> list[int]:
+    out: list[int] = [0, 0, 0, 0]
+    n: int = value
+    for i in range(8):
+        out.append(n & 255); n = n >> 8
+    return out
+
+class NoiseHandshake:
+    """Two-message Noise NN handshake with caller-supplied ephemeral keys."""
+    def __init__(self, role: int, private_key: list[int]) -> None:
+        if role != INITIATOR and role != RESPONDER: raise ValueError("noise: invalid role")
+        if len(private_key) != 32: raise ValueError("noise: private key must be 32 bytes")
+        self.role = role; self.private_key = [b & 255 for b in private_key]
+        self.public_key = x25519_public_key(self.private_key); self.remote_public = []
+        proto: list[int] = [ord(ch) for ch in "Noise_NN_25519_ChaChaPoly_SHA256"]
+        self.h = [b for b in proto]
+        while len(self.h) < 32: self.h.append(0)
+        self.ck = [b for b in self.h]; self.cipher_key = []
+        self.nonce = 0; self.state = 0; self.done = False; self.error = ""
+
+    def _mix_hash(self, data: list[int]) -> None: self.h = sha256(_join(self.h, data))
+    def _mix_key(self, dh: list[int]) -> None:
+        self.ck, self.cipher_key = _hkdf2(self.ck, dh); self.nonce = 0
+    def _crypt(self, data: list[int], decrypt: bool) -> list[int]:
+        if len(self.cipher_key) == 0:
+            self._mix_hash(data); return data
+        aead = new_aead("chacha20-poly1305", self.cipher_key)
+        if decrypt:
+            plain = aead.open(_nonce(self.nonce), data, self.h); self.nonce += 1; self._mix_hash(data); return plain
+        sealed = aead.seal(_nonce(self.nonce), data, self.h); self.nonce += 1; self._mix_hash(sealed); return sealed
+
+    def write_message(self, payload: list[int]) -> list[int]:
+        if self.done: raise ValueError("noise: handshake complete")
+        if self.role == INITIATOR and self.state == 0:
+            self._mix_hash(self.public_key); self.state = 1
+            return _join(self.public_key, self._crypt(payload, False))
+        if self.role == RESPONDER and self.state == 1:
+            self._mix_hash(self.public_key); self._mix_key(x25519_shared(self.private_key, self.remote_public))
+            out = _join(self.public_key, self._crypt(payload, False)); self.done = True; return out
+        raise ValueError("noise: write out of order")
+
+    def read_message(self, message: list[int]) -> list[int]:
+        if self.done: raise ValueError("noise: handshake complete")
+        if len(message) < 32: raise ValueError("noise: handshake message too short")
+        peer: list[int] = message[0:32]; payload: list[int] = message[32:len(message)]
+        if self.role == RESPONDER and self.state == 0:
+            self.remote_public = peer; self._mix_hash(peer); self.state = 1; return self._crypt(payload, True)
+        if self.role == INITIATOR and self.state == 1:
+            self.remote_public = peer; self._mix_hash(peer); self._mix_key(x25519_shared(self.private_key, peer))
+            plain = self._crypt(payload, True); self.done = True; return plain
+        raise ValueError("noise: read out of order")
+
+    def handshake_hash(self) -> list[int]: return self.h

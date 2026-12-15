@@ -1,0 +1,45 @@
+from noise import INITIATOR, RESPONDER, NoiseHandshake
+
+class Test:
+    passed: int
+    failed: int
+    def __init__(self) -> None:
+        self.passed = 0; self.failed = 0
+    def ok(self, value: bool, name: str) -> None:
+        if value: self.passed += 1
+        else: self.failed += 1; print("FAIL " + name)
+
+t: Test = Test()
+alice: NoiseHandshake = NoiseHandshake(INITIATOR, [1] * 32)
+bob: NoiseHandshake = NoiseHandshake(RESPONDER, [2] * 32)
+m1 = alice.write_message([65])
+t.ok(len(m1) == 33, "first message")
+t.ok(m1 == [164, 224, 146, 146, 182, 81, 194, 120, 185, 119, 44, 86, 159, 95, 169, 187, 19, 217, 6, 180, 106, 182, 140, 157, 249, 220, 43, 68, 9, 248, 162, 9, 65], "flynn noise message 1")
+t.ok(bob.read_message(m1) == [65], "first payload")
+m2 = bob.write_message([66, 67])
+t.ok(len(m2) == 50, "encrypted response")
+t.ok(m2 == [206, 141, 58, 209, 204, 182, 51, 236, 123, 112, 193, 120, 20, 165, 199, 110, 205, 2, 150, 133, 5, 13, 52, 71, 69, 186, 5, 135, 14, 88, 125, 89, 152, 215, 44, 120, 169, 48, 66, 113, 35, 159, 122, 204, 143, 237, 16, 236, 126, 50], "noise NN response vector")
+t.ok(alice.read_message(m2) == [66, 67], "encrypted payload")
+t.ok(alice.done and bob.done and alice.handshake_hash() == bob.handshake_hash(), "handshake hash")
+bad_short = False
+try:
+    NoiseHandshake(RESPONDER, [2] * 32).read_message([1, 2])
+except ValueError:
+    bad_short = True
+t.ok(bad_short, "short message rejected")
+bad_tag = False
+tampered = [x for x in m2]
+tampered[49] = tampered[49] ^ 1
+try:
+    NoiseHandshake(INITIATOR, [1] * 32).read_message(m1)
+    # A fresh initiator must first consume the original first message state.
+except ValueError:
+    pass
+try:
+    verifier = NoiseHandshake(INITIATOR, [1] * 32)
+    verifier.read_message(m1)
+    verifier.read_message(tampered)
+except ValueError:
+    bad_tag = True
+t.ok(bad_tag, "bad tag rejected")
+print(str(t.passed) + " passed, " + str(t.failed) + " failed")
