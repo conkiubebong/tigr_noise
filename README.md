@@ -20,3 +20,13 @@ import noise
 ## Origin
 
 mcginty/snow (MIT/Apache-2.0) and flynn/noise (MIT)
+
+## Capabilities
+
+- `NoiseHandshake`: two-message `Noise_NN_25519_ChaChaPoly_SHA256` state
+  machine with caller-supplied ephemeral key, transcript hash and payloads.
+- Explicit ordering, short-message and authentication failures.
+
+Runtime: DaoMai/Tigr on Windows x64. Dependencies: `tigr_aead`, `tigr_hmac`,
+`tigr_sha256` and `tigr_x25519`. It does not provide transport, key storage or
+patterns other than NN.
